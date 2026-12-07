@@ -426,7 +426,7 @@ export class HOAST360 {
         
         if (this.irUrl.includes("://")) // protocol already included
             this.irs = this.irUrl + 'hoast_o' + this.order + '.wav';
-        else
-            this.irs = base_url + this.irUrl + 'hoast_o' + this.order + '.wav';            
+        else // a path from the site root, with or without its leading slash
+            this.irs = base_url + this.irUrl.replace(/^\/+/, '') + 'hoast_o' + this.order + '.wav';
     }
 }
