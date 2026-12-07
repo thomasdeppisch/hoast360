@@ -204,24 +204,25 @@ export class HOAST360 {
         if (!this.opusSupport) {
             // Two different failures need two different answers. A browser that
             // cannot decode Opus at all is a dead end here; one that decodes
-            // stereo but not multichannel is almost certainly a fixable Chrome
-            // field trial, and telling that user "your browser does not support
-            // Opus" would be both wrong and useless, since their browser
-            // supports it right up until the channel count goes above 2.
+            // stereo but not multichannel is almost certainly Chrome 151 or 152
+            // with a field trial that later builds fixed, and telling that user
+            // "your browser does not support Opus" would be both wrong and
+            // useless, since their browser supports it right up until the
+            // channel count goes above 2.
             if (opus.diagnosis === 'multichannel-only-failure') {
                 this.videoPlayer.error(
                     'Error: This browser decodes stereo Opus but fails on multichannel, which this '
-                    + 'player needs. On Chrome this is the DirectOpusAudioDecoding experiment: quit '
-                    + 'Chrome and relaunch it with --disable-features=DirectOpusAudioDecoding, or use '
-                    + 'Firefox or Brave. Details: ' + CHROME_OPUS_HELP_URL);
+                    + 'player needs. On Chrome, updating it fixes this. If you cannot update, quit '
+                    + 'Chrome 151 or 152 and relaunch it with --disable-features=DirectOpusAudioDecoding, '
+                    + 'or use Firefox or Brave. Details: ' + CHROME_OPUS_HELP_URL);
                 // The message is rendered as plain text by video.js, so repeat
                 // it where a link is clickable and the detail can be longer.
                 console.error(
                     'Multichannel Opus decode failed while stereo Opus decoded successfully.\n'
-                    + 'Known cause on Chrome: the DirectOpusAudioDecoding field trial, which is\n'
+                    + 'Known cause on Chrome 151 and 152: the DirectOpusAudioDecoding field trial, which is\n'
                     + 'server-delivered, does not appear in chrome://flags, and is NOT cleared by\n'
-                    + 'incognito, a guest profile, or restarting the browser.\n'
-                    + 'Workaround: relaunch Chrome with --disable-features=DirectOpusAudioDecoding\n'
+                    + 'incognito, a guest profile, or restarting the browser. Fixed in Chrome 153.0.8010.36 and later.\n'
+                    + 'Workaround on 151 and 152: relaunch Chrome with --disable-features=DirectOpusAudioDecoding\n'
                     + 'Background and evidence: ' + CHROME_OPUS_HELP_URL);
             } else {
                 this.videoPlayer.error('Error: Your browser does not support the OPUS audio codec. Please use Firefox or Chrome-based browsers.');
