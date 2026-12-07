@@ -22,6 +22,7 @@
 
 import * as jshlib from 'spherical-harmonic-transform';
 import * as numeric from 'numeric';
+import GainGlide from './GainGlide.js';
 
 export default class HOASTRotator {
 
@@ -67,6 +68,18 @@ export default class HOASTRotator {
             }
             band_idx = band_idx + 2 * n + 1;
         }
+
+        // the gains glide to each new matrix (see GainGlide.js)
+        this.glide_ = new GainGlide(this.ctx, (fn) => {
+            let band_idx = 1;
+            for (let n = 1; n < this.order + 1; n++) {
+                for (let i = 0; i < 2 * n + 1; i++) {
+                    for (let j = 0; j < 2 * n + 1; j++)
+                        fn(this.rotMtxNodes[n - 1][i][j].gain, this.rotMtx[band_idx + i][band_idx + j]);
+                }
+                band_idx = band_idx + 2 * n + 1;
+            }
+        });
     }
 
     updateRotMtx() {
@@ -79,16 +92,7 @@ export default class HOASTRotator {
         // console.log('ypr');
         // console.log(this.rotMtx);
 
-        var band_idx = 1;
-        for (let n = 1; n < this.order + 1; n++) {
-
-            for (let i = 0; i < 2 * n + 1; i++) {
-                for (let j = 0; j < 2 * n + 1; j++) {
-                    this.rotMtxNodes[n - 1][i][j].gain.value = this.rotMtx[band_idx + i][band_idx + j];
-                }
-            }
-            band_idx = band_idx + 2 * n + 1;
-        }
+        this.glide_.update();
     }
 
     updateRotationFromCamera(matrix4) {
@@ -99,15 +103,6 @@ export default class HOASTRotator {
 
         // console.log(this.rotMtx);
 
-        var band_idx = 1;
-        for (let n = 1; n < this.order + 1; n++) {
-
-            for (let i = 0; i < 2 * n + 1; i++) {
-                for (let j = 0; j < 2 * n + 1; j++) {
-                    this.rotMtxNodes[n - 1][i][j].gain.value = this.rotMtx[band_idx + i][band_idx + j];
-                }
-            }
-            band_idx = band_idx + 2 * n + 1;
-        }
+        this.glide_.update();
     }
 }

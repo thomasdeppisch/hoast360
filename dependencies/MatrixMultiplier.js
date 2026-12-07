@@ -20,6 +20,7 @@
 /* Matrix Multiplier */
 ///////////////////////
 import * as numeric from 'numeric';
+import GainGlide from './GainGlide.js';
 
 export default class MatrixMultiplier {
 
@@ -49,6 +50,14 @@ export default class MatrixMultiplier {
                 this.gain[row][col].connect(this.out, 0, row);
             }
         }
+
+        // the gains glide to each new matrix (see GainGlide.js)
+        this.glide_ = new GainGlide(this.ctx, (fn) => {
+            for (let row = 0; row < this.nCh; row++) {
+                for (let col = 0; col < this.nCh; col++)
+                    fn(this.gain[row][col].gain, this.mtx[row][col]);
+            }
+        });
     }
 
     updateMtx(mtx) {
@@ -57,11 +66,7 @@ export default class MatrixMultiplier {
 
         this.mtx = mtx;
 
-        for (var row = 0; row < this.nCh; row++) {       //outputs
-            for (var col = 0; col < this.nCh; col++) {	   //inputs
-                this.gain[row][col].gain.value = this.mtx[row][col]; //set new gains
-            }
-        }
+        this.glide_.update();
     }
 
     bypass(shouldBeActive) {
