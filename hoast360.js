@@ -312,8 +312,9 @@ export class HOAST360 {
         this.rotator = new HOASTRotator(this.context, this.order);
         console.log(this.rotator);
 
-        // initialize matrix multiplier (for now use always 4th order as zoom matrix is in 4th order format)
-        this.multiplier = new MatrixMultiplier(this.context, 4);
+        // initialize matrix multiplier at the stream's order; _updateZoom takes
+        // the matching top-left block of the 4th-order zoom matrices
+        this.multiplier = new MatrixMultiplier(this.context, this.order);
         console.log(this.multiplier);
 
         this.decoder = new HOASTBinDecoder(this.context, this.order);
@@ -413,7 +414,8 @@ export class HOAST360 {
         if (zoomFactor >= minZoomfactor && zoomFactor <= maxZoomfactor) {
             let newZoomIndex = Math.round((zoomFactor - minZoomfactor) / stepsize);
             if (newZoomIndex != this.zoomIndex) {
-                this.multiplier.updateMtx(zoomMtx[newZoomIndex]);
+                const n = this.numCh;
+                this.multiplier.updateMtx(zoomMtx[newZoomIndex].slice(0, n).map(row => row.slice(0, n)));
                 this.zoomIndex = newZoomIndex;
             }
         }
