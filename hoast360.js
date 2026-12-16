@@ -34,6 +34,7 @@ import PlaybackEventHandler from './dependencies/PlaybackEventHandler.js';
 import HOASTloader from './dependencies/HoastLoader.js';
 import HOASTBinDecoder from './dependencies/HoastBinauralDecoder.js';
 import HOASTRotator from './dependencies/HoastRotator.js';
+import AmbisonicNormalisation from './dependencies/AmbisonicNormalisation.js';
 import attachDashQualityLevelBridge from './dependencies/VideojsDashQualityLevelBridge.js';
 import { isMobileTabletVRDevice } from './dependencies/UserAgentChecker.js';
 import { probeOpusSupport, CHROME_OPUS_HELP_URL } from './dependencies/OpusProbe.js';
@@ -293,6 +294,7 @@ export class HOAST360 {
     _disconnectAudio() {
         this.sourceNode.disconnect();
         this.rotator.out.disconnect();
+        this.normalisation.out.disconnect();
         this.multiplier.out.disconnect();
         this.decoder.out.disconnect();
         this.masterGain.disconnect();
@@ -318,6 +320,11 @@ export class HOAST360 {
 
         this.decoder = new HOASTBinDecoder(this.context, this.order);
         console.log(this.decoder);
+
+        // the stream's SN3D into the N3D the decoding filters and the zoom
+        // matrix are made for (see AmbisonicNormalisation.js)
+        this.normalisation = new AmbisonicNormalisation(this.context, this.order);
+        this.rotator.out.connect(this.normalisation.in);
 
         var loader_filters = new HOASTloader(this.context, this.order, this.irs, (foaBuffer, hoaBuffer) => {
             this.decoder.updateFilters(foaBuffer, hoaBuffer);
@@ -345,11 +352,11 @@ export class HOAST360 {
         this.sourceNode.connect(this.rotator.in);
 
         if (this.zoomEnabled) {
-            this.rotator.out.connect(this.multiplier.in);
+            this.normalisation.out.connect(this.multiplier.in);
             this.multiplier.out.connect(this.decoder.in);
         }
         else {
-            this.rotator.out.connect(this.decoder.in);
+            this.normalisation.out.connect(this.decoder.in);
         }
         
         this.decoder.out.connect(this.masterGain);
