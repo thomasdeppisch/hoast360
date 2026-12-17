@@ -46,10 +46,21 @@ export default function attachDashQualityLevelBridge(player) {
             qualityLevels.trigger({ type: 'change', selectedIndex: index });
         };
 
+        // The levels outlive this dash.js player: HOAST360.reset() resets it
+        // and a new source replaces it, while the levels stay in the list
+        // until the next stream fills it. A pick that reaches a reset or
+        // replaced player is dropped, since dash.js throws on it.
+        const current = () => !player.isDisposed() && player.dash &&
+            player.dash.mediaPlayer === mediaPlayer && mediaPlayer.isReady();
+        player.one('dispose', () => clearTimeout(applyTimer));
+
         // One enabled level pins dash.js to that rendition; all (or none)
         // enabled is Auto, dash.js's own choice.
         const apply = () => {
             applyTimer = null;
+            if (!current()) {
+                return;
+            }
             const enabled = [];
             for (let i = 0; i < qualityLevels.length; i++) {
                 if (qualityLevels[i].enabled) {
