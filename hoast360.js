@@ -66,7 +66,17 @@ export class HOAST360 {
         this.zoomEnabled = true;
 
         var AudioContext = window.AudioContext || window.webkitAudioContext;
-        this.context = new AudioContext;
+        // On phones and headsets, ask for a 'balanced' output buffer instead
+        // of the default 'interactive' one. With the default, the audio
+        // thread misses its deadline every few seconds on a phone, and each
+        // miss is a short gap heard as a click: on a OnePlus 5T in Chrome 159,
+        // playing the fourth-order demo to wired headphones, 7 to 34 misses
+        // per 2 minutes; with 'balanced', none in 7 minutes. The cost is a
+        // longer output latency (40 to 72 ms there), so the sound comes about
+        // 30 ms later against the picture and against a turn of the head.
+        this.context = isMobileTabletVRDevice()
+            ? new AudioContext({ latencyHint: 'balanced' })
+            : new AudioContext();
         console.log(this.context);
 
         if (isMobileTabletVRDevice()) {
