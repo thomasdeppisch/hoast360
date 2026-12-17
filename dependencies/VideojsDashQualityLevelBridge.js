@@ -81,7 +81,8 @@ export default function attachDashQualityLevelBridge(player) {
             if (!renditions.length) {
                 return;
             }
-            // A new source brings a new dash.js player and new renditions.
+            // A new source brings a new dash.js player, and a new period its
+            // own renditions.
             for (let i = qualityLevels.length - 1; i >= 0; i--) {
                 qualityLevels.removeQualityLevel(qualityLevels[i]);
             }
@@ -110,19 +111,38 @@ export default function attachDashQualityLevelBridge(player) {
             reportSelection(mediaPlayer.getQualityFor('video'), true);
         };
 
+        // In a stream of several periods dash.js loads the next period ahead
+        // and sends its quality events and its STREAM_INITIALIZED as well,
+        // while the list and the menu describe the period being played. A
+        // preloaded period sends only STREAM_ACTIVATED once it plays.
+        const isActivePeriod = (streamId) => {
+            try {
+                const stream = mediaPlayer.getActiveStream();
+                return !!stream && stream.getStreamInfo().id === streamId;
+            } catch (e) {
+                return false;
+            }
+        };
+
         // The rendition dash.js is about to switch to, which it announces also
         // while paused, and the one it has switched to.
         mediaPlayer.on(events.QUALITY_CHANGE_REQUESTED, (e) => {
-            if (e && e.mediaType === 'video') {
+            if (e && e.mediaType === 'video' && e.streamInfo && isActivePeriod(e.streamInfo.id)) {
                 reportSelection(e.newQuality, true);
             }
         });
         mediaPlayer.on(events.QUALITY_CHANGE_RENDERED, (e) => {
-            if (e && e.mediaType === 'video') {
+            if (e && e.mediaType === 'video' && isActivePeriod(e.streamId)) {
                 reportSelection(e.newQuality);
             }
         });
-        mediaPlayer.on(events.STREAM_INITIALIZED, populate);
+        const populatePeriod = (e) => {
+            if (e && e.streamInfo && isActivePeriod(e.streamInfo.id)) {
+                populate();
+            }
+        };
+        mediaPlayer.on(events.STREAM_INITIALIZED, populatePeriod);
+        mediaPlayer.on(events.STREAM_ACTIVATED, populatePeriod);
         // In case the stream is initialized already; dash.js throws if not.
         try {
             populate();
